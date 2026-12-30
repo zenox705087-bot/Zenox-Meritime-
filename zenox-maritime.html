@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zenox Maritime — Complete IMU CET & Sponsor Liquid Glass OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #040d17;
+      --bg-2: #081c30;
+      --line: rgba(255, 255, 255, 0.16);
+      --text: #eef6ff;
+      --muted: #9eb9d6;
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --gold: #fbbf24;
+      --green: #22c55e;
+      --red: #ef4444;
+      --purple: #c084fc;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.28), transparent 36%),
+        radial-gradient(circle at 88% 14%, rgba(192, 132, 252, 0.20), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(34, 211, 238, 0.16), transparent 44%),
+        linear-gradient(160deg, var(--bg), var(--bg-2));
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    body.light-glass {
+      --bg: #e9f2fb; --bg-2: #d8e8f8; --line: rgba(10,31,51,0.14);
+      --text: #0a1f33; --muted: #3d5a73;
+    }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* iPhone / iOS Liquid Glass Effect */
+    .liquid {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(56, 189, 248, 0.05));
+      -webkit-backdrop-filter: blur(22px) saturate(175%);
+      backdrop-filter: blur(22px) saturate(175%);
+      border: 1px solid var(--line);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    body.light-glass .liquid {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
+      box-shadow: 0 10px 28px rgba(10,31,51,0.12), inset 0 1px 0 rgba(255,255,255,0.92);
+    }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 60; padding: 12px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      border-radius: 0 0 22px 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #22d3ee, #c084fc);
+      display: grid; place-items: center; font-family: 'JetBrains Mono', monospace;
+      font-weight: 800; color: #03121f; font-size: 16px;
+    }
+    .brand h1 { font-size: 18px; font-weight: 800; letter-spacing: 0.3px; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; }
+
+    .search-wrap { flex: 1; max-width: 420px; display: flex; gap: 7px; }
+    .search-wrap input {
+      width: 100%; background: rgba(5,15,26,0.55); border: 1px solid var(--line);
+      color: var(--text); padding: 9px 12px; border-radius: 12px; font-size: 13px; outline: none;
+    }
+    body.light-glass .search-wrap input { background: rgba(255,255,255,0.82); }
+    .btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #031320; border: none; padding: 9px 13px; border-radius: 11px;
+      font-weight: 700; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+    }
+    .btn-ghost { background: rgba(255,255,255,0.1); color: var(--text); border: 1px solid var(--line); }
+    .btn-plus { background: linear-gradient(135deg, #22c55e, #10b981); color: #04190d; }
+
+    .shell { display: grid; grid-template-columns: 280px 1fr; flex: 1; max-width: 1480px; width: 100%; margin: 14px auto 0; gap: 14px; padding: 0 14px; }
+    .sidebar { border-radius: var(--radius); padding: 14px 10px; display: flex; flex-direction: column; gap: 3px; height: fit-content; position: sticky; top: 82px; }
+    .nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); padding: 10px 12px 4px; font-weight: 700; }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+      color: var(--text); padding: 8.5px 11px; border-radius: 12px; cursor: pointer;
+      font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); }
+    .nav-btn.active { background: linear-gradient(135deg, rgba(56,189,248,0.28), rgba(34,211,238,0.14)); border-color: rgba(255,255,255,0.28); font-weight: 700; }
+    .badge { font-size: 10px; font-family: 'JetBrains Mono', monospace; background: rgba(255,255,255,0.14); padding: 2px 6px; border-radius: 7px; }
+
+    main { padding-bottom: 60px; overflow-x: hidden; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .hero { border-radius: 22px; padding: 20px 22px; margin-bottom: 14px; }
+    .hero h2 { font-size: 23px; font-weight: 800; margin-bottom: 5px; }
+    .hero p { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .card { border-radius: var(--radius); padding: 15px; margin-bottom: 12px; }
+    .card h3 { font-size: 15px; margin-bottom: 8px; color: var(--accent-2); }
+    .card p, .card li { font-size: 13px; color: var(--muted); line-height: 1.55; }
+    .card ul { padding-left: 18px; }
+    .card li strong { color: var(--text); }
+
+    .pill-row { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0 14px; align-items: center; }
+    .pill { background: rgba(255,255,255,0.08); border: 1px solid var(--line); color: var(--muted); padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; font-weight: 600; }
+    .pill.active { background: var(--accent); color: #041320; border-color: var(--accent); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { color: var(--accent-2); font-size: 11px; text-transform: uppercase; background: rgba(0,0,0,0.2); }
+
+    .pred-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-top: 10px; }
+    .pred-grid label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    .pred-grid input, .pred-grid select {
+      width: 100%; background: rgba(5,15,26,0.62); border: 1px solid var(--line);
+      color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 13.5px;
+    }
+
+    .q-card { border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+    .q-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--accent-2); font-family: 'JetBrains Mono', monospace; margin-bottom: 5px; }
+    .q-text { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .opts { display: grid; gap: 7px; }
+    .opt { background: rgba(5,15,26,0.55); border: 1px solid var(--line); color: var(--text); padding: 9px 12px; border-radius: 11px; text-align: left; font-size: 13px; cursor: pointer; }
+    .opt.correct { background: rgba(34,197,94,0.24); border-color: var(--green); color: #bbf7d0; }
+    .opt.wrong { background: rgba(239,68,68,0.24); border-color: var(--red); color: #fecaca; }
+    .q-exp { font-size: 12px; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); display: none; }
+    .q-exp.show { display: block; }
+
+    .ai-input-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .ai-input-row input { flex: 1; min-width: 220px; background: rgba(5,15,26,0.65); border: 1px solid var(--line); color: var(--text); padding: 10px 14px; border-radius: 12px; font-size: 14px; }
+    .ai-result { margin-top: 12px; background: rgba(5,15,26,0.52); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 13px; line-height: 1.55; }
+    .ext-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .ext-chip { background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.4); color: var(--accent-2); padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 600; }
+
+    .syl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .syl-card h3 { display: flex; justify-content: space-between; align-items: center; }
+
+    footer { text-align: center; padding: 16px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); margin-top: auto; }
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; flex-direction: row; overflow-x: auto; }
+      .nav-label { display: none; }
+      .nav-btn { width: auto; white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar liquid">
+  <div class="brand">
+    <div class="logo">ZM</div>
+    <div>
+      <h1>Zenox Maritime</h1>
+      <span>All IMU CET Topics • Physics & Maths Full Formulas • 2027 Predictors</span>
+    </div>
+  </div>
+  <div class="search-wrap">
+    <input type="text" id="globalSearch" placeholder="Search topic, formula, MCQ, port, rule..." />
+    <button class="btn" onclick="runGlobalSearch()">AI Search</button>
+    <button class="btn btn-ghost" onclick="document.body.classList.toggle('light-glass')">🌗</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar liquid">
+    <div class="nav-label">1. Main Exam Sections</div>
+    <button class="nav-btn active" data-tab="imu-sec">🎯 IMU CET (PYQs + 6 Subj) <span class="badge">200Q</span></button>
+    <button class="nav-btn" data-tab="spon-sec">🚢 Company Sponsor <span class="badge">6 SUBJ</span></button>
+    <button class="nav-btn" data-tab="syl-sec">📋 All IMU CET Topics <span class="badge">SYLLABUS</span></button>
+
+    <div class="nav-label">2. 2027 Predictors (Alag)</div>
+    <button class="nav-btn" data-tab="pred-imu">📈 IMU CET 2027 Predictor <span class="badge">2027</span></button>
+    <button class="nav-btn" data-tab="pred-spon">🧭 Sponsor 2027 Predictor <span class="badge">2027</span></button>
+
+    <div class="nav-label">3. AI Doubt Search</div>
+    <button class="nav-btn" data-tab="ai-doubt">🤖 AI Doubt Search <span class="badge">WEB+APP</span></button>
+
+    <div class="nav-label">4. Full Formulas & Tricks</div>
+    <button class="nav-btn" data-tab="f-phy">⚡ Physics All Formulas <span class="badge">FULL</span></button>
+    <button class="nav-btn" data-tab="f-math">📐 Maths All Formulas <span class="badge">FULL</span></button>
+    <button class="nav-btn" data-tab="f-chem">🧫 Chemistry All Formulas <span class="badge">CHEM</span></button>
+    <button class="nav-btn" data-tab="f-reas">🧠 Reasoning All Tricks <span class="badge">TRICKS</span></button>
+
+    <div class="nav-label">5. Alag GK & GS Section</div>
+    <button class="nav-btn" data-tab="gk-sec">🌍 GK & GS + Sea Ports <span class="badge">PORTS</span></button>
+  </aside>
+
+  <main>
+    <!-- 1. IMU CET SECTION -->
+    <section id="imu-sec" class="section active">
+      <div class="hero liquid">
+        <h2>🎯 Zenox Maritime — IMU CET Section</h2>
+        <p>PYQs (2021–26) + Maths, Physics, Chemistry, English, Reasoning, GK/GS — sabhi subjects aur unlimited question generator ek jagah.</p>
+      </div>
+      <div class="pill-row">
+        <button class="pill active" onclick="renderIMU('pyq',this)">PYQs (2021–26)</button>
+        <button class="pill" onclick="renderIMU('maths',this)">Maths</button>
+        <button class="pill" onclick="renderIMU('physics',this)">Physics</button>
+        <button class="pill" onclick="renderIMU('chemistry',this)">Chemistry</button>
+        <button class="pill" onclick="renderIMU('english',this)">English</button>
+        <button class="pill" onclick="renderIMU('reasoning',this)">Reasoning</button>
+        <button class="pill" onclick="renderIMU('gk',this)">GK / GS</button>
+        <button class="btn btn-plus" onclick="genInfinite('imu')">+ Infinite Qs</button>
+      </div>
+      <div id="imuContent"></div>
+    </section>
+
+    <!-- 2. COMPANY SPONSOR SECTION -->
+    <section id="spon-sec" class="section">
+      <div class="hero liquid">
+        <h2>🚢 Company Sponsor Section</h2>
+        <p>Synergy, Anglo-Eastern (AEMA), Fleet Management, SIMS aur V. Ships ke liye alag company-style question bank.</p>
+      </div>
+      <div class="pill-row">
+        <button class="pill active" onclick="renderSponsor('maritime',this)">Maritime / Deck</button>
+        <button class="pill" onclick="renderSponsor('maths',this)">Maths</button>
+        <button class="pill" onclick="renderSponsor('physics',this)">Physics</button>
+        <button class="pill" onclick="renderSponsor('chemistry',this)">Chemistry</button>
+        <button class="pill" onclick="renderSponsor('english',this)">English</button>
+        <button class="pill" onclick="renderSponsor('reasoning',this)">Reasoning</button>
+        <button class="pill" onclick="renderSponsor('gk',this)">GK / GS</button>
+        <button class="btn btn-plus" onclick="genInfinite('spon')">+ Infinite Qs</button>
+      </div>
+      <div id="sponContent"></div>
+    </section>
+
+    <!-- 3. ALL IMU CET TOPICS (SYLLABUS) -->
+    <section id="syl-sec" class="section">
+      <div class="hero liquid">
+        <h2>📋 All IMU CET Topics (Complete Syllabus)</h2>
+        <p>Class 11 & 12 CBSE/State Board aligned — 200 Questions | 200 Marks | 3 Hours | +1 / -0.24 (-0.25 standard).</p>
+      </div>
+      <div class="syl-grid">
+        <div class="card liquid syl-card">
+          <h3>⚡ Physics <span class="badge">50 Qs</span></h3>
+          <ul>
+            <li>Units and Measurements</li>
+            <li>Kinematics &amp; Laws of Motion</li>
+            <li>Work, Energy, and Power</li>
+            <li>System of Particles &amp; Rotational Motion</li>
+            <li>Gravitation</li>
+            <li>Mechanical Properties of Solids &amp; Fluids</li>
+            <li>Thermal Properties of Matter &amp; Thermodynamics</li>
+            <li>Kinetic Theory of Gases</li>
+            <li>Oscillations &amp; Waves</li>
+            <li>Electric Charges, Fields, Potential &amp; Capacitance</li>
+            <li>Current Electricity</li>
+            <li>Moving Charges, Magnetism &amp; Matter</li>
+            <li>EMI, Alternating Current &amp; EM Waves</li>
+            <li>Ray Optics, Optical Instruments &amp; Wave Optics</li>
+            <li>Dual Nature, Atoms, Nuclei &amp; Electronic Devices</li>
+          </ul>
+        </div>
+        <div class="card liquid syl-card">
+          <h3>📐 Mathematics <span class="badge">50 Qs</span></h3>
+          <ul>
+            <li>Sets, Relations and Functions</li>
+            <li>Trigonometric &amp; Inverse Trig Functions</li>
+            <li>Complex Numbers &amp; Quadratic Equations</li>
+            <li>Linear Inequalities</li>
+            <li>Permutations and Combinations</li>
+            <li>Binomial Theorem &amp; Sequence/Series</li>
+            <li>Straight Lines &amp; Conic Sections</li>
+            <li>Matrices &amp; Determinants</li>
+            <li>Limits, Derivatives &amp; Calculus (Int./Diff. Eq.)</li>
+            <li>Vectors &amp; 3D Geometry</li>
+            <li>Linear Programming</li>
+            <li>Statistics &amp; Probability</li>
+          </ul>
+        </div>
+        <div class="card liquid syl-card">
+          <h3>🧫 Chemistry <span class="badge">20 Qs</span></h3>
+          <ul>
+            <li>Some Basic Concepts &amp; Structure of Atom</li>
+            <li>Classification of Elements &amp; Periodicity</li>
+            <li>Chemical Bonding &amp; Molecular Structure</li>
+            <li>Chemical Thermodynamics &amp; Equilibrium</li>
+            <li>Redox Reactions</li>
+            <li>Organic Chemistry: Basic Principles &amp; Hydrocarbons</li>
+            <li>Solutions, Electrochemistry &amp; Chemical Kinetics</li>
+            <li>d- and f-Block Elements &amp; Coordination Compounds</li>
+            <li>Haloalkanes, Haloarenes, Alcohols, Phenols, Ethers</li>
+            <li>Aldehydes, Ketones, Carboxylic Acids &amp; Amines</li>
+            <li>Biomolecules</li>
+          </ul>
+        </div>
+        <div class="card liquid syl-card">
+          <h3>📚 English Language <span class="badge">40 Qs</span></h3>
+          <ul>
+            <li>Parts of Speech &amp; Tenses</li>
+            <li>Synonyms and Antonyms</li>
+            <li>Meaning of Words &amp; Phrases</li>
+            <li>Phrasal Verbs &amp; Idioms</li>
+            <li>Active &amp; Passive Voice</li>
+            <li>Error Spotting &amp; Sentence Correction</li>
+            <li>Reading Comprehension</li>
+          </ul>
+        </div>
+        <div class="card liquid syl-card">
+          <h3>🧠 Reasoning &amp; Aptitude <span class="badge">20 Qs</span></h3>
+          <ul>
+            <li>Analogy, Odd Man Out &amp; Numerical Series</li>
+            <li>Coding-Decoding &amp; Number Coding</li>
+            <li>Ranking, Time Sequence &amp; Human Relations</li>
+            <li>Direction Sense &amp; Non-Verbal Reasoning</li>
+            <li>Mathematical Operations &amp; Truth Verification</li>
+            <li>Simplification, Fractions, HCF &amp; LCM</li>
+            <li>Average, Ratio, Percentage, Profit &amp; Loss</li>
+            <li>SI/CI, Work &amp; Time, Time-Speed-Distance</li>
+            <li>Area, Perimeter, Volume &amp; Simple Trig</li>
+          </ul>
+        </div>
+        <div class="card liquid syl-card">
+          <h3>🌍 General Knowledge <span class="badge">20 Qs</span></h3>
+          <ul>
+            <li>Geography: Indian States/UTs (Coastal), Rivers</li>
+            <li>Mountains, Islands, Straits, Ports &amp; Canals</li>
+            <li>Oil Refineries, Dams, Lakes, Deserts, Solar System</li>
+            <li>Polity: Constitution, Fundamental Rights/Duties</li>
+            <li>Important Articles, Appointments, Age Limits, Tenure</li>
+            <li>Static GK: Dance Forms, Research Institutes, Inventors</li>
+            <li>Firsts in India, History Battles, Important Dates</li>
+            <li>Current Affairs, Sports &amp; Maritime News</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. IMU CET 2027 PREDICTOR -->
+    <section id="pred-imu" class="section">
+      <div class="hero liquid">
+        <h2>📈 IMU CET 2027 Predictor</h2>
+        <p>Estimated correct, wrong aur negative marking (-0.24 / -0.25) se apna 2027 rank band predict karo.</p>
+      </div>
+      <div class="card liquid">
+        <div class="pred-grid">
+          <div><label>Correct (0–200)</label><input type="number" id="pc" value="145" min="0" max="200" /></div>
+          <div><label>Wrong (0–200)</label><input type="number" id="pw" value="18" min="0" max="200" /></div>
+          <div><label>Negative Marking</label><select id="pn"><option value="0.25">-0.25 (Standard)</option><option value="0.24">-0.24 (Seamate Guide)</option></select></div>
+        </div>
+        <div class="pill-row"><button class="btn" onclick="calcIMUPred()">Predict IMU CET 2027 Rank</button></div>
+        <div id="imuPredRes" class="ai-result"></div>
+      </div>
+    </section>
+
+    <!-- 5. SPONSOR 2027 PREDICTOR -->
+    <section id="pred-spon" class="section">
+      <div class="hero liquid">
+        <h2>🧭 Sponsor 2027 Predictor</h2>
+        <p>Expected IMU CET 2027 Rank, 12th PCM %, English % aur Test/Interview score se companies ki eligibility check karo.</p>
+      </div>
+      <div class="card liquid">
+        <div class="pred-grid">
+          <div><label>Expected IMU CET Rank</label><input type="number" id="sr" value="2800" /></div>
+          <div><label>12th PCM Avg %</label><input type="number" id="sp" value="61.33" step="0.01" /></div>
+          <div><label>12th English %</label><input type="number" id="se" value="64" /></div>
+          <div><label>Test + Interview (/100)</label><input type="number" id="st" value="75" /></div>
+        </div>
+        <div class="pill-row"><button class="btn" onclick="calcSponPred()">Predict Sponsor 2027</button></div>
+        <div id="sponPredRes" class="ai-result"></div>
+      </div>
+    </section>
+
+    <!-- 6. AI DOUBT SEARCH -->
+    <section id="ai-doubt" class="section">
+      <div class="card liquid">
+        <h2>🤖 AI Doubt Search (In-App + Internet / YouTube / PDFs)</h2>
+        <div class="ai-input-row">
+          <input type="text" id="aiQ" placeholder="Apna doubt ya topic likho (e.g., de Broglie, Suez Canal, quadratic, clock angle)..." />
+          <button class="btn" onclick="runAIDoubt()">Search Doubt</button>
+        </div>
+        <div id="aiRes" class="ai-result">Koi bhi doubt search karo — app ke data + internet links dono milenge.</div>
+      </div>
+    </section>
+
+    <!-- 7. PHYSICS ALL FORMULAS (COMPLETE) -->
+    <section id="f-phy" class="section">
+      <div class="hero liquid"><h2>⚡ Physics All Formulas (Class 11 &amp; 12)</h2></div>
+      <div class="grid-2">
+        <div class="card liquid">
+          <h3>Kinematics &amp; Mechanics</h3>
+          <ul>
+            <li><strong>Equations of Motion:</strong> v = u + at; s = ut + ½at²; v² = u² + 2as</li>
+            <li><strong>Projectile:</strong> R = u²sin(2θ)/g; H = u²sin²θ/(2g); T = 2u sinθ/g</li>
+            <li><strong>Newton &amp; Friction:</strong> F = ma; J = FΔt = Δp; f_max = μN</li>
+            <li><strong>Work, Energy, Power:</strong> W = F·s = Fs cosθ; KE = ½mv² = p²/(2m); PE = mgh; P = W/t = F·v</li>
+            <li><strong>Circular &amp; Rotation:</strong> F_c = mv²/r = mω²r; v = rω; τ = rF sinθ = Iα; L = Iω; KE_rot = ½Iω²</li>
+          </ul>
+        </div>
+        <div class="card liquid">
+          <h3>Gravitation &amp; Matter</h3>
+          <ul>
+            <li><strong>Gravitation:</strong> F = Gm₁m₂/r²; g = GM/R²</li>
+            <li><strong>Height/Depth:</strong> g' ≈ g(1 - 2h/R) (h≪R); g' = g(1 - d/R)</li>
+            <li><strong>Orbital &amp; Escape:</strong> vₒ = √(gR) ≈ 7.9 km/s; vₑ = √(2gR) = √2 vₒ ≈ 11.2 km/s</li>
+            <li><strong>Elasticity &amp; Fluids:</strong> Y = (F/A)/(ΔL/L); P = ρgh; F_B = ρVg; A₁v₁ = A₂v₂; P + ½ρv² + ρgh = const</li>
+          </ul>
+        </div>
+        <div class="card liquid">
+          <h3>Thermodynamics, SHM &amp; Waves</h3>
+          <ul>
+            <li><strong>Ideal Gas &amp; KTG:</strong> PV = nRT; v_rms = √(3RT/M)</li>
+            <li><strong>1st Law:</strong> ΔQ = ΔU + ΔW; Isothermal W = nRT ln(V₂/V₁)</li>
+            <li><strong>SHM:</strong> x = A sin(ωt + φ); a = -ω²x; Pendulum T = 2π√(l/g); Spring T = 2π√(m/k)</li>
+            <li><strong>Waves:</strong> v = fλ; Beat freq = |f₁ - f₂|</li>
+          </ul>
+        </div>
+        <div class="card liquid">
+          <h3>Electrostatics, Current &amp; Magnetism</h3>
+          <ul>
+            <li><strong>Coulomb &amp; Field:</strong> F = kq₁q₂/r²; E = kq/r²; V = kq/r</li>
+            <li><strong>Capacitance:</strong> C = Q/V = ε₀A/d; U = ½CV²; Series 1/C = Σ1/Cᵢ; Parallel C = ΣCᵢ</li>
+            <li><strong>Current:</strong> V = IR; R = ρL/A; P = VI = I²R = V²/R</li>
+            <li><strong>Magnetism:</strong> F = qvB sinθ; F = BIL sinθ; Wire B = μ₀I/(2πr); Solenoid B = μ₀nI</li>
+            <li><strong>EMI &amp; AC:</strong> Φ = BA cosθ (Wb); ε = -dΦ/dt; X_L = ωL; X_C = 1/(ωC); Z = √(R²+(X_L-X_C)²); ω₀ = 1/√(LC)</li>
+          </ul>
+        </div>
+        <div class="card liquid">
+          <h3>Optics &amp; Modern Physics</h3>
+          <ul>
+            <li><strong>Mirror / Lens:</strong> 1/f = 1/v + 1/u (Mirror); 1/f = 1/v - 1/u (Lens); P = 1/f(m)</li>
+            <li><strong>Snell &amp; TIR:</strong> n₁sin i = n₂sin r; sin C = 1/n</li>
+            <li><strong>YDSE:</strong> Fringe width β = λD/d</li>
+            <li><strong>Modern:</strong> E = hν = hc/λ; hν = φ₀ + KE_max; λ = h/p = 12.27/√V Å (e⁻)</li>
+            <li><strong>Atoms &amp; Nuclei:</strong> E_n = -13.6/n² eV; T₁/₂ = 0.693/λ</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. MATHS ALL FORMULAS (COMPLETE) -->
+    <section id="f-math" class="section">
+      <div class="hero liquid"><h2>📐 Maths All Formulas (Class 11 &amp; 12)</h2></div>
+      <div class="grid-2">
+        <div class="card liquid">
+          <h3>Algebra &amp; Series</h3>
+          <ul>
+            <li><strong>Quadratic:</strong> x = (-b ± √D)/2a; D = b² - 4ac; α+β = -b/a; αβ = c/a</li>
+            <li><strong>Complex:</strong> i² = -1; |x+iy| = √(x²+y²); z·z̄ = |z|²</li>
+            <li><strong>AP:</strong> Tₙ = a+(n-1)d; Sₙ = n/2[2a+(n-1)d]</li>
+            <li><strong>GP:</strong> Tₙ = arⁿ⁻¹; Sₙ = a(rⁿ-1)/(r-1); S∞ = a/(1-r) (|r|&lt;1)</li>
+            <li><strong>P&amp;C &amp; Binomial:</strong> nPr = n!/(n-r)!; nCr = n!/[r!(n-r)!]; (a+b)ⁿ = Σ nCr aⁿ⁻ʳ bʳ</li>
+          </ul>
+        </div>
+        <div class="card liquid">
+          <h3>Trigonometry &amp; Inverse Trig</h3>
+          <ul>
+            <li><strong>Identities:</strong> sin²θ+cos²θ = 1; 1+tan²θ = sec²θ; 1+cot²θ = csc²θ</li>
+            <li><strong>Double Angle:</strong> sin 2θ = 2sinθcosθ; cos 2θ = cos²θ - sin²θ = 2cos²θ - 1 = 1 - 2sin²θ</li>
+            <li><strong>Compound:</strong> sin(A±B) = sinA cosB ± cosA sinB; cos(A±B) = cosA cosB ∓ sinA sinB</li>
+            <li><strong>Principal Ranges:</strong> sin⁻¹x ∈ [-π/2, π/2]; cos⁻¹x ∈ [0, π]; tan⁻¹x ∈ (-π/2, π/2)</li>
+          </ul>
+        </div>
+        <div class="card liquid">
+          <h3>Matrices, Determinants &amp; Coordinate</h3>
+          <ul>
+            <li><strong>Matrices:</strong> |kA| = kⁿ|A|; |AB| = |A||B|; |Aᵀ| = |A|; A·adj(A) = |A|I; A⁻¹ = adj(A)/|A|</li>
+            <li><strong>Distance &amp; Slope:</strong> d = √[(x₂-x₁)²+(y₂-y₁)²]; m = (y₂-y₁)/(x₂-x₁)</li>
+            <li><strong>Line:</strong> y = mx + c; d = |ax₁+by₁+c|/√(a²+b²); Parallel m₁=m₂; Perp. m₁m₂ = -1</li>
+            <li><strong>Circle:</strong> (x-h)² + (y-k)² = r²</li>
+          </ul>
+        </div>
+        <div class="card liquid">
+          <h3>Calculus, Vectors &amp; Probability</h3>
+          <ul>
+            <li><strong>Derivatives:</strong> d/dx(xⁿ)=nxⁿ⁻¹; (eˣ)'=eˣ; (ln x)'=1/x; (sin x)'=cos x; (cos x)'=-sin x; (tan x)'=sec²x</li>
+            <li><strong>Inv Trig &amp; Rules:</strong> (sin⁻¹x)'=1/√(1-x²); (tan⁻¹x)'=1/(1+x²); (uv)'=u'v+uv'; (u/v)'=(u'v-uv')/v²</li>
+            <li><strong>Integrals:</strong> ∫xⁿdx = xⁿ⁺¹/(n+1); ∫(1/x)dx = ln|x|; ∫sin x dx = -cos x; ∫₀^π sin²x dx = π/2</li>
+            <li><strong>Vectors:</strong> a·b = |a||b|cosθ; |a×b| = |a||b|sinθ; Area ▱ = |a×b|; Δ = ½|a×b|</li>
+            <li><strong>Probability:</strong> P(A∪B)=P(A)+P(B)-P(A∩B); P(A|B)=P(A∩B)/P(B); Mean=np; Var=npq</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. CHEMISTRY ALL FORMULAS -->
+    <section id="f-chem" class="section">
+      <div class="hero liquid"><h2>🧫 Chemistry All Formulas</h2></div>
+      <div class="card liquid"><ul>
+        <li><strong>Mole Concept:</strong> n = m/M = N/Nₐ = V(L)/22.4 (STP)</li>
+        <li><strong>Ideal Gas:</strong> PV = nRT; Boyle's (P∝1/V); Charles' (V∝T)</li>
+        <li><strong>Solutions:</strong> M = n/V(L); ΔTᵦ = i·Kᵦ·m; Π = iCRT</li>
+        <li><strong>Electrochemistry:</strong> E = E° - (0.0591/n)log Q (at 298 K); W = ZIt</li>
+        <li><strong>Kinetics:</strong> 1st order k = (2.303/t)log(a/(a-x)); t₁/₂ = 0.693/k</li>
+        <li><strong>Equilibrium:</strong> pH = -log[H⁺]; pH + pOH = 14 (298 K); Kp = Kc(RT)^Δn</li>
+      </ul></div>
+    </section>
+
+    <!-- 10. REASONING ALL TRICKS -->
+    <section id="f-reas" class="section">
+      <div class="hero liquid"><h2>🧠 Reasoning All Tricks</h2></div>
+      <div class="card liquid"><ul>
+        <li><strong>Clock Angle:</strong> θ = |30H - 11M/2|</li>
+        <li><strong>Calendar Leap Year:</strong> Normal year = +1 odd day; Leap year (with 29 Feb) = +2 odd days</li>
+        <li><strong>Trains:</strong> km/hr → m/s multiply by 5/18; m/s → km/hr multiply by 18/5</li>
+        <li><strong>Average Speed (Equal Dist):</strong> 2xy/(x+y)</li>
+        <li><strong>CI - SI (2 yrs):</strong> P(R/100)²</li>
+        <li><strong>Coding-Decoding:</strong> EJOTY = 5, 10, 15, 20, 25; Opposite letter sum = 27</li>
+      </ul></div>
+    </section>
+
+    <!-- 11. GK & GS SECTION -->
+    <section id="gk-sec" class="section">
+      <div class="hero liquid"><h2>🌍 GK &amp; GS + Sea Ports (Alag Section)</h2></div>
+      <div class="card liquid">
+        <h3>Major Indian Ports</h3>
+        <table>
+          <thead><tr><th>Port</th><th>Fact</th></tr></thead>
+          <tbody>
+            <tr><td>JNPT (Nhava Sheva)</td><td>Largest container port (Maharashtra)</td></tr>
+            <tr><td>Deendayal (Kandla)</td><td>Tidal port, Gulf of Kutch (Gujarat)</td></tr>
+            <tr><td>Kolkata (SPM)</td><td>Only major riverine port (Hooghly)</td></tr>
+            <tr><td>Visakhapatnam</td><td>Deepest landlocked &amp; protected port</td></tr>
+            <tr><td>Vadhavan</td><td>Upcoming 13th major deep-draft mega port (Maharashtra)</td></tr>
+            <tr><td>Vizhinjam</td><td>Dedicated container transshipment port (Kerala)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card liquid">
+        <h3>Oceans, Straits &amp; Canals</h3>
+        <ul>
+          <li><strong>Oceans (PAISA):</strong> Pacific &gt; Atlantic &gt; Indian &gt; Southern &gt; Arctic</li>
+          <li><strong>Canals:</strong> Suez (Mediterranean ↔ Red Sea, 1869); Panama (Atlantic ↔ Pacific, 1914)</li>
+          <li><strong>Straits:</strong> Malacca, Hormuz, Bab-el-Mandeb, Gibraltar, Bering, Palk Strait (India–Sri Lanka)</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>Zenox Maritime • iOS Liquid Glass • All IMU CET Topics, Full Formulas, 2027 Predictors &amp; AI Search</footer>
+
+<script>
+const IMU_DB = {
+  pyq: [
+    { q:"[2026] Mega sea port being developed on west coast of India?", opts:["Mundra","Vadhavan","Kandla","Kochi"], ans:1, exp:"Vadhavan Port (Maharashtra)." },
+    { q:"[2025] Largest major container port in India?", opts:["Chennai","JNPT (Nhava Sheva)","Paradip","Tuticorin"], ans:1, exp:"JNPT." },
+    { q:"[2024] Full form of MAKV 2047?", opts:["Marine Act Key Vision","Maritime Amrit Kaal Vision 2047","Major Anchor Key Value","None"], ans:1, exp:"Maritime Amrit Kaal Vision 2047." }
+  ],
+  maths: [
+    { q:"∫₀^π sin²x dx =", opts:["2π","π","π/2","π/4"], ans:2, exp:"π/2." },
+    { q:"If |a+b| = |a-b|, angle between vectors:", opts:["0°","45°","90°","180°"], ans:2, exp:"90°." }
+  ],
+  physics: [
+    { q:"SI unit of magnetic flux:", opts:["Tesla","Weber","Henry","Gauss"], ans:1, exp:"Weber (Wb)." },
+    { q:"Orbital velocity near Earth surface:", opts:["7.9 km/s","9.8 km/s","11.2 km/s","15 km/s"], ans:0, exp:"√(gR) ≈ 7.9 km/s." }
+  ],
+  chemistry: [
+    { q:"Hybridisation of methane (CH₄):", opts:["sp","sp²","sp³","dsp²"], ans:2, exp:"sp³ tetrahedral." },
+    { q:"Half-life of first-order reaction:", opts:["0.693/k","k/0.693","1/k","2.303/k"], ans:0, exp:"t₁/₂ = 0.693/k." }
+  ],
+  english: [
+    { q:"Neither of the boys ____ coming.", opts:["are","is","were","have"], ans:1, exp:"Singular verb." },
+    { q:"One word for cure of all diseases:", opts:["Epitaph","Panacea","Obsolete","Stoic"], ans:1, exp:"Panacea." }
+  ],
+  reasoning: [
+    { q:"Series: 3, 8, 18, 38, 78, ?", opts:["148","156","158","160"], ans:2, exp:"×2 + 2 ⇒ 158." },
+    { q:"Clock angle at 4:30:", opts:["30°","45°","60°","75°"], ans:1, exp:"|120 - 165| = 45°." }
+  ],
+  gk: [
+    { q:"Suez Canal connects:", opts:["Atlantic & Pacific","Mediterranean & Red Sea","Baltic & North Sea","None"], ans:1, exp:"Mediterranean Sea to Red Sea." }
+  ]
+};
+
+const SPON_DB = {
+  maritime: [
+    { q:"Two dedicated VHF frequencies for AIS:", opts:["161.975 & 162.025 MHz","121.975 & 122.025 MHz","151.975 & 152.025 MHz","181.975 & 182.025 MHz"], ans:0, exp:"AIS uses 161.975 & 162.025 MHz." },
+    { q:"Daylight signal for vessel Constrained by her Draught (CBD):", opts:["3 balls","3 cones","Ball-Diamond-Ball","Cylinder"], ans:3, exp:"Black cylinder." }
+  ],
+  maths: [{ q:"Order of 3×3 matrix with entries 0 or 2 — total matrices:", opts:["512","256","64","18"], ans:0, exp:"2⁹ = 512." }],
+  physics: [{ q:"Ship floats because of:", opts:["Pascal's law","Archimedes' principle","Hooke's law","Ohm's law"], ans:1, exp:"Buoyant force = weight of displaced water." }],
+  chemistry: [{ q:"Ideal gas equation:", opts:["PV = nRT","P = RT","V = nP","PV = m"], ans:0, exp:"PV = nRT." }],
+  english: [{ q:"Hardly had he reached ____ the train left.", opts:["than","when","then","so"], ans:1, exp:"Hardly pairs with 'when'." }],
+  reasoning: [{ q:"240 m train crosses pole in 24 s. Time for 650 m platform?", opts:["65 s","89 s","100 s","150 s"], ans:1, exp:"89 s." }],
+  gk: [{ q:"Only major riverine port in India:", opts:["Kolkata (SPM)","Chennai","Kochi","Paradip"], ans:0, exp:"Hooghly river." }]
+};
+
+let curIMUSubj='pyq', curSponSubj='maritime';
+function renderCards(cid, list){
+  document.getElementById(cid).innerHTML = list.map((it,i)=>`
+    <div class="q-card liquid" id="${cid}-q${i}">
+      <div class="q-meta">Q${i+1}</div>
+      <div class="q-text">${it.q}</div>
+      <div class="opts">${it.opts.map((o,oi)=>`<button class="opt" onclick="checkOpt('${cid}',${i},${oi},${it.ans})">${String.fromCharCode(65+oi)}. ${o}</button>`).join('')}</div>
+      <div class="q-exp" id="${cid}-e${i}"><strong>Explanation:</strong> ${it.exp}</div>
+    </div>`).join('');
+}
+function checkOpt(cid,i,ch,ans){
+  const c=document.getElementById(`${cid}-q${i}`); if(c.dataset.done) return; c.dataset.done='1';
+  c.querySelectorAll('.opt').forEach((b,idx)=>{ if(idx===ans)b.classList.add('correct'); else if(idx===ch)b.classList.add('wrong'); });
+  document.getElementById(`${cid}-e${i}`).classList.add('show');
+}
+function renderIMU(s,btn){ curIMUSubj=s; if(btn){btn.parentElement.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));btn.classList.add('active');} renderCards('imuContent',IMU_DB[s]||[]); }
+function renderSponsor(s,btn){ curSponSubj=s; if(btn){btn.parentElement.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));btn.classList.add('active');} renderCards('sponContent',SPON_DB[s]||[]); }
+
+function genInfinite(which){
+  const a=Math.floor(Math.random()*20)+5, b=Math.floor(Math.random()*15)+2;
+  const v=(Math.floor(Math.random()*5)+2)*18;
+  const q1={q:`[Unlimited] Derivative of (${a}x + ${b}) w.r.t. x?`,opts:[`${a}`,`${b}`,`${a+b}`,`0`],ans:0,exp:`d/dx(${a}x+${b}) = ${a}.`};
+  const q2={q:`[Unlimited] Convert ${v} km/hr to m/s:`,opts:[`${v*5/18} m/s`,`${v} m/s`,`${v*2} m/s`,`12 m/s`],ans:0,exp:`${v}×5/18 = ${v*5/18} m/s.`};
+  if(which==='imu'){ IMU_DB[curIMUSubj].unshift(q1,q2); renderIMU(curIMUSubj); }
+  else { SPON_DB[curSponSubj].unshift(q1,q2); renderSponsor(curSponSubj); }
+}
+
+function calcIMUPred(){
+  const c=Number(document.getElementById('pc').value)||0, w=Number(document.getElementById('pw').value)||0, n=Number(document.getElementById('pn').value)||0.25;
+  const sc=(c-w*n).toFixed(2);
+  let band="Below qualifying band (aim 70–80+)";
+  if(sc>=150) band="Expected Rank: Under 1,000";
+  else if(sc>=130) band="Expected Rank: ~1,000 – 3,000";
+  else if(sc>=100) band="Expected Rank: ~3,000 – 5,000";
+  else if(sc>=70) band="Likely Qualifies Rank List";
+  document.getElementById('imuPredRes').innerHTML=`<strong>Score:</strong> ${sc} / 200 • <strong>${band}</strong>`;
+}
+function calcSponPred(){
+  const r=Number(document.getElementById('sr').value)||9999, p=Number(document.getElementById('sp').value)||0, e=Number(document.getElementById('se').value)||0, t=Number(document.getElementById('st').value)||0;
+  const list=[{n:"Anglo-Eastern (AEMA) 2027",rc:4000,pm:60},{n:"V. Ships 2027",rc:5000,pm:60},{n:"Synergy Maritime 2027",rc:7500,pm:55},{n:"Fleet / SIMS 2027",rc:9000,pm:55}];
+  document.getElementById('sponPredRes').innerHTML=list.map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line);"><strong>${x.n}:</strong> ${(r<=x.rc && p>=x.pm && e>=50 && t>=60)?'Strong Chance':'Check Rank / Test Score'} (Rank ≤ ${x.rc}, PCM ≥ ${x.pm}%)</div>`).join('');
+}
+
+function switchTab(id){ document.querySelectorAll('.section').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===id)); }
+document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+
+function runGlobalSearch(){ const q=document.getElementById('globalSearch').value.trim(); if(!q)return; document.getElementById('aiQ').value=q; switchTab('ai-doubt'); runAIDoubt(); }
+function runAIDoubt(){
+  const q=document.getElementById('aiQ').value.trim(); const res=document.getElementById('aiRes'); if(!q){res.innerHTML='Keyword daalo.';return;}
+  const ql=q.toLowerCase(); const hits=[];
+  Object.values(IMU_DB).flat().concat(Object.values(SPON_DB).flat()).forEach(x=>{ if((x.q+x.exp).toLowerCase().includes(ql)) hits.push(`<div><strong>${x.q}</strong> — ${x.exp}</div>`); });
+  const enc=encodeURIComponent(q+' IMU CET Merchant Navy');
+  res.innerHTML=(hits.length?hits.join(''):'App ke andar exact match nahi mila — neeche internet se kholo:')+`<div class="ext-links"><a class="ext-chip" target="_blank" href="https://www.youtube.com/results?search_query=${enc}">YouTube</a><a class="ext-chip" target="_blank" href="https://www.google.com/search?q=${enc}">Google</a><a class="ext-chip" target="_blank" href="https://www.google.com/search?q=${encodeURIComponent(q+' filetype:pdf IMU CET')}">PDFs</a></div>`;
+}
+
+renderIMU('pyq'); renderSponsor('maritime'); calcIMUPred(); calcSponPred();
+</script>
+</body>
+</html>
